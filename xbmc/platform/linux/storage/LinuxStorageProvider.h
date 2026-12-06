@@ -11,6 +11,10 @@
 #include "storage/IStorageProvider.h"
 
 #include <vector>
+#ifdef TARGET_WEBOS
+#include <chrono>
+#include <map>
+#endif
 
 class CLinuxStorageProvider : public IStorageProvider
 {
@@ -28,4 +32,9 @@ public:
 
 private:
   IStorageProvider *m_instance;
+#ifdef TARGET_WEBOS
+  std::map<std::string, int> m_usbMounts;
+  std::chrono::steady_clock::time_point m_nextUsbPoll;
+  bool m_refreshHomeAfterUsbScan{false};
+#endif
 };

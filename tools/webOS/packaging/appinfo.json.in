@@ -1,10 +1,10 @@
 {
   "id": "@APP_PACKAGE@",
-  "version": "@APP_VERSION_CODE@",
+  "version": "@WEBOS_PACKAGE_VERSION@",
   "vendor": "@COMPANY_NAME@",
   "type": "native",
   "main": "@APP_BINARY@",
-  "title": "@APP_NAME@",
+  "title": "@WEBOS_APP_TITLE@",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
   "iconColor": "#FFFFFF",

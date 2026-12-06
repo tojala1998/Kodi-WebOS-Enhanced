@@ -1,83 +1,59 @@
-![Kodi Logo](docs/resources/banner.png)
+# Kodi WebOS Enhanced
 
-<p align="center">
-  <strong>
-    <a href="https://kodi.tv/">website</a>
-    •
-    <a href="https://kodi.wiki/view/Main_Page">docs</a>
-    •
-    <a href="https://forum.kodi.tv/">community</a>
-    •
-    <a href="https://kodi.tv/addons">add-ons</a>
-  </strong>
-</p>
+Kodi WebOS Enhanced is an independent fork of Kodi for LG webOS TVs. It adds USB drive detection and automatic video library scans. Kodi USB Companion gives the app read-only access to drives that webOS has already mounted.
 
-<p align="center">
-  <a href="LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-GPLv2-blue.svg?style=flat-square"></a>
-  <a href="https://docs.kodi.tv/"><img alt="Documentation" src="https://img.shields.io/badge/code-documented-brightgreen.svg?style=flat-square"></a>
-  <a href="https://github.com/xbmc/xbmc/pulls"><img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square"></a>
-  <a href="#how-to-contribute"><img alt="Contributions Welcome" src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat-square"></a>
-  <a href="http://jenkins.kodi.tv/"><img alt="Build" src="https://img.shields.io/badge/CI-jenkins-brightgreen.svg?style=flat-square"></a>
-  <a href="https://github.com/xbmc/xbmc/commits/master"><img alt="Commits" src="https://img.shields.io/github/commits-since/xbmc/xbmc/latest.svg?style=flat-square"></a>
-</p>
+## Upstream Kodi
 
-<a href="https://play.google.com/store/apps/details?id=org.xbmc.kodi" target="_blank">
-  <img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" height="80"/>
-</a>
+This fork is based on **Kodi 22.0-RC2**, internal version **21.90.902**, at [upstream revision d686683a55d50e576dd282f53fb2bf9914931b38](https://github.com/xbmc/xbmc/commit/d686683a55d50e576dd282f53fb2bf9914931b38). The stock package tested on the TV reported `Git:20261109-d686683a55d`. Credit for Kodi and the original webOS port goes to [Team Kodi and the Kodi Foundation](https://kodi.tv/about/) and the [upstream contributors](https://github.com/xbmc/xbmc/graphs/contributors).
 
-<h1 align="center">
-  Welcome to Kodi Home Theater Software!
-</h1>
+The Kodi source and the USB companion are licensed under [GPL-2.0-or-later](LICENSE.md). Original notices are retained throughout the tree.
 
-Kodi is an award-winning **free and open source** software media player and entertainment hub for digital media. Available as a native application for **Android, Linux, BSD, macOS, iOS, tvOS and Windows operating systems**, Kodi runs on most common processor architectures.
+## Enhancements
 
-Created in 2003 by a group of like minded programmers, Kodi is a non-profit project run by the XBMC Foundation and developed by volunteers located around the world. More than 500 software developers have contributed to Kodi to date, and 100-plus translators have worked to expand its reach, making it available in more than 70 languages.
+- **USB detection.** Kodi lists USB mounts exposed in its app jail as removable drives under Files. The companion runs at TV boot and gives the enhanced app read-only access to USB filesystems already mounted by webOS. It keeps mount paths stable across reconnects using the volume UUID when available.
+- **Automatic library scans.** With **Update library on startup** enabled, Kodi queues a scan for configured video sources on a newly mounted drive. The scan uses Kodi’s progress preference. Once the scan finishes, Kodi refreshes Home if it is already open and playback is idle.
 
-While Kodi functions very well as a standard media player application for your computer, it has been designed to be the perfect companion for your HTPC. With its **beautiful interface and powerful skinning engine**, Kodi feels very natural to use from the couch with a remote control and is the ideal solution for your home theater.
+## Hardware and playback tests
 
-## Give your media the love it deserves
-Kodi can be used to play almost all popular audio and video formats around. It was designed for network playback, so you can stream your multimedia from anywhere in the house or directly from the internet using practically any protocol available.
+The test TV is an **LG OLED55C1PUB** running **webOS TV 6.5.3**, SDK **6.5.3**, firmware **03.53.45**, system build **20250913080742**.
 
-Point Kodi to your media and watch it **scan and automagically create a personalized library** complete with box covers, descriptions, and fanart. There are playlist and slideshow functions, a weather forecast feature and many audio visualizations. Once installed, your computer or HTPC will become a fully functional multimedia jukebox.
+| Test | Result |
+| --- | --- |
+| NTFS USB drive with Kodi USB Companion prototype | webOS mounted the drive. The Homebrew prototype exposed it read-only to Kodi automatically. |
+| Library scan after USB attachment | The prototype queued a scan after mount and indexed six movies and eight TV episodes across both configured sources. The Home screen refresh was verified separately. |
+| Sustained high-bitrate USB playback | A 67.5-second 4K *Dune (2021)* clip averaged 99.2 Mb/s. Playback was smooth on the test TV. |
+| Bundled release build and native USB detection | Pending end-to-end verification. The USB results above describe the companion prototype. |
 
-<p align="center">
-  <img src="docs/resources/kodi.gif" alt="Kodi">
-</p>
+## Build and install
 
-## Getting Started
-Kodi's developers work hard to make it support a large range of devices and operating systems. We provide final as well as development builds. To get started, head over to the **[downloads section](https://kodi.tv/download)** and simply select the platform that you want to install it on. A **[quick start guide](https://kodi.wiki/view/quick_start_guide)** to help you get acquainted with Kodi is available in our wiki.
+Build the ARM32 webOS package using the [upstream build instructions](docs/README.webOS.md). Set `-DAPP_PACKAGE=org.xbmc.kodi.enhanced` when generating the CMake project so the IPK uses this project's application ID.
 
-## How to Contribute
-Kodi is created by users for users and **we welcome every contribution**. There are no highly paid developers or poorly paid support personnel on the phones ready to take your call. There are only users who have seen a problem and done their best to fix it. This means Kodi will always need the contributions of users like you. How can you get involved?
+### Install and update through Homebrew Channel
 
-* **Coding:** Developers can help Kodi by **[fixing a bug](https://github.com/xbmc/xbmc/issues)**, adding new features, making our technology smaller and faster and making development easier for others. Kodi's codebase consists mainly of C++ with small parts written in a variety of coding languages. Our add-ons mainly consist of python and XML. For more information, please have a look at our **[contributing guide](docs/CONTRIBUTING.md)**.
-* **Helping users:** Our support process relies on enthusiastic contributors like you to help others get the most out of Kodi. The #1 priority is always answering questions in our **[support forums](https://forum.kodi.tv/)**. Everyday new people discover Kodi, and everyday they are virtually guaranteed to have questions.
-* **Localization:** Translate **[Kodi](https://kodi.weblate.cloud/projects/kodi-core/kodi-main/)**, **[add-ons, skins etc.](https://kodi.weblate.cloud/)** into your native language.
-* **Add-ons:** **[Add-ons](https://kodi.tv/addons)** are what make Kodi the most extensible and customizable entertainment hub available. **[Get started building an add-on](https://kodi.tv/create-an-addon)**.
-* **Documentation:** Kodi's **[wiki pages](https://kodi.wiki/)** are the hub for information about Kodi and surrounding ecosystem. Help make our documentation better by writing new content or correcting existing material.
+Once the first release is published, open **Homebrew Channel → Settings → Add repository** and enter:
 
-**Not enough free time?** No problem! There are other ways to help Kodi.
+```text
+https://github.com/tojala1998/Kodi-WebOS-Enhanced/releases/latest/download/apps.json
+```
 
-* **Spread the word:** Share Kodi with the world! Tell your friends and family about how Kodi creates an amazing entertainment experience. Stay up to date on the latest stories about Kodi reading our **[news](https://kodi.tv/blog)** section, follow us on **[Twitter](https://twitter.com/koditv)** and **[Facebook](https://www.facebook.com/XBMC/)**, or **star Kodi's repo** if you want to follow development.
-* **Donate:** We are always happy to receive a **[donation](https://kodi.tv/contribute/donate)**. Donations are typically used for travel to attend conferences, any necessary paperwork and legal fees, and the yearly XBMC Foundation Developers Conference, where a great deal of coding and planning for the following year occurs. Donations may also be used to purchase necessary hardware and licenses for developers, along with t-shirts, stickers, and other accessories for conferences.
-* **Buy Kodi merchandise:** Purchasing Kodi gear helps just as much as a donation, and you get something in return! Checkout our **[store](https://kodi.tv/store)** for Kodi branded gear. We regularly add new products so check back often.
+Select **Kodi WebOS Enhanced** from the catalog. Each new release uses the same app ID and an increased version, so Homebrew Channel can offer the update in place. [Homebrew Channel repository documentation](https://github.com/webosbrew/docs/blob/main/test/repo.json)
 
-## Building
-Kodi uses CMake as its building system but instructions are highly dependent on your operating system and target platform. Fortunately **[we've got you covered](docs/README.md)**.
+For USB access, extract the Kodi USB Companion archive from the [release](https://github.com/tojala1998/Kodi-WebOS-Enhanced/releases/latest) and copy its folder to your rooted TV. Run the installer as root from that folder:
 
-## Acknowledgements
-Kodi couldn't exist without
+```sh
+sh install.sh
+```
 
-* All the **[contributors](https://github.com/xbmc/xbmc/graphs/contributors)**. Big or small a change, it does make a difference.
-* All the developers that write the fantastic **software and libraries** that Kodi uses. We stand on the shoulders of giants.
-* Our **[fantastic community](https://forum.kodi.tv/)** for the never ending support, inspiration, feedback, and for keeping us on our toes when we screw up!
-* **[Our sponsors](https://kodi.tv/sponsors)**. Without them, keeping a huge project like this alive would be next to impossible.
+Open **Videos → Files** in the enhanced app and choose the mounted USB drive. Add your Movies or TV Shows folder as a video source and set its content type. Enable **Settings → Media → Library → Update library on startup** to scan those sources when the drive mounts.
 
-## License
-Kodi is **[GPLv2 licensed](LICENSE.md)**. You may use, distribute and copy it under the license terms.
+If you are migrating from an earlier USB helper, you can preserve an existing source path by mapping the drive's filesystem UUID to its existing folder name. Each line of `/var/lib/webosbrew/kodi-usb-companion.aliases` contains a UUID and a folder name separated by whitespace. The companion reads this file when it is owned by root with permissions `0600`.
 
-<a href="https://github.com/xbmc/xbmc/graphs/contributors"><img src="https://forthebadge.com/images/badges/built-by-developers.svg" height="25"></a>
-<a href="https://github.com/xbmc/xbmc"><img src="https://forthebadge.com/images/badges/certified-cousin-terio.svg" height="25"></a>
-<a href="https://github.com/xbmc/xbmc"><img src="https://forthebadge.com/images/badges/approved-by-george-costanza.svg" height="25"></a>
-<a href="https://kodi.tv/download"><img src="https://forthebadge.com/images/badges/check-it-out.svg" height="25"></a>
-<a href="https://github.com/xbmc/xbmc"><img src="https://forthebadge.com/images/badges/winter-is-coming.svg" height="25"></a>
+### Publish a revision
+
+Set `-DWEBOS_ENHANCED_PACKAGE_VERSION=<version>` at build time. Choose a version greater than the latest published version. Prepare the assets from the tested IPK:
+
+```sh
+python3 webos-enhanced/prepare-release.py path/to/the-built.ipk release
+```
+
+Attach the resulting IPK, manifest, `apps.json`, icon, and companion archive to the matching GitHub release tag `v<version>`. Publish them together and mark that release as latest. The Homebrew catalog always reads the latest release and verifies the IPK against the SHA-256 in its manifest.

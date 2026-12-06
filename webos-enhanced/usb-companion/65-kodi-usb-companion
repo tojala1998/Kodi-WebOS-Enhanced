@@ -1,0 +1,110 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Expose webOS-mounted USB volumes read-only within Kodi's application jail.
+
+app_id=org.xbmc.kodi.enhanced
+jail=/var/palm/jail/$app_id
+app_binary="$jail/media/developer/apps/usr/palm/applications/$app_id/kodi-webos"
+mount_root="$jail/tmp/usb/kodi-drives"
+state=/tmp/kodi-usb-companion
+aliases=/var/lib/webosbrew/kodi-usb-companion.aliases
+
+umask 077
+[ ! -L "$state" ] && mkdir -p "$state" || exit 1
+[ "$(stat -c '%u:%a' "$state")" = 0:700 ] || exit 1
+
+if [ "$#" -eq 0 ]; then
+    nohup /bin/sh "$0" watch </dev/null >>"$state/bridge.log" 2>&1 &
+    exit 0
+fi
+[ "$1" = watch ] || exit 2
+exec 9>"$state/lock"
+flock -n 9 || exit 0
+printf '%s\n' "$$" >"$state/pid"
+
+mount_id() {
+    findmnt -rn -M "$1" -o ID 2>/dev/null
+}
+
+kodi_running() {
+    for kodi_pid in $(pidof kodi-webos); do
+        [ "$(readlink "/proc/$kodi_pid/exe")" != "$app_binary" ] || return 0
+    done
+    return 1
+}
+
+release_mount() {
+    record=$1
+    read -r source_id source_path bind_id target <"$record" || return
+    name=${target#"$mount_root/"}
+    [ "$name" != "$target" ] || return
+    case "$name" in ''|.|..|*[!a-zA-Z0-9._-]*) return ;; esac
+    if [ "$(mount_id "$target")" = "$bind_id" ]; then
+        umount "$target" 2>/dev/null || umount -l "$target" || return
+    fi
+    rmdir "$target" 2>/dev/null || true
+    rm -f "$record"
+}
+
+expose_mount() {
+    usb_device=$1
+    usb_path=$2
+    record="$state/${usb_device##*/}.mount"
+    [ ! -f "$record" ] || return
+    source_id=$(mount_id "$usb_path") || return
+    [ -n "$source_id" ] || return
+    volume=$(blkid -p "$usb_device" 2>/dev/null |
+        sed -n 's/.* UUID="\([a-fA-F0-9-][a-fA-F0-9-]*\)".*/\1/p' | head -1)
+    case "$volume" in ''|*[!a-fA-F0-9-]*) volume=${usb_device##*/} ;; esac
+    name="USB-$volume"
+    if [ -f "$aliases" ] && [ ! -L "$aliases" ] && [ "$(stat -c '%u:%a' "$aliases")" = 0:600 ]; then
+        alias=$(awk -v id="$volume" '$1 == id && NF == 2 { print $2; exit }' "$aliases")
+        case "$alias" in ''|.|..|*[!a-zA-Z0-9._-]*) ;; *) name=$alias ;; esac
+    fi
+    target="$mount_root/$name"
+
+    [ ! -L "$target" ] && ! mountpoint -q "$target" || return
+    mkdir -m 755 "$target" 2>/dev/null || [ -d "$target" ] || return
+    [ -z "$(ls -A "$target")" ] || return
+    if mount --bind "$usb_path" "$target"; then
+        if mount -o remount,bind,ro "$target"; then
+            bind_id=$(mount_id "$target")
+            if [ -n "$bind_id" ]; then
+                printf '%s %s %s %s\n' "$source_id" "$usb_path" "$bind_id" "$target" >"$record"
+                printf '%s: mounted %s read-only\n' "$(date -Iseconds)" "$name"
+                return
+            fi
+        fi
+        umount "$target" || true
+    fi
+    rmdir "$target" 2>/dev/null || true
+}
+
+cleanup() {
+    for record in "$state"/*.mount; do [ ! -f "$record" ] || release_mount "$record"; done
+    rm -f "$state/pid"
+    exit
+}
+
+trap cleanup INT TERM
+while :; do
+    if kodi_running && [ -d "$jail/tmp/usb" ] && [ ! -L "$jail/tmp/usb" ] &&
+       [ "$(stat -c %u "$jail/tmp/usb")" = 0 ] && [ ! -L "$mount_root" ]; then
+        mkdir -m 755 "$mount_root" 2>/dev/null || true
+        if [ -d "$mount_root" ] && [ "$(stat -c %u "$mount_root")" = 0 ]; then
+            for record in "$state"/*.mount; do
+                [ -f "$record" ] || continue
+                read -r source_id source_path bind_id target <"$record" || continue
+                if [ "$(mount_id "$source_path")" != "$source_id" ] ||
+                   [ "$(mount_id "$target")" != "$bind_id" ]; then
+                    release_mount "$record"
+                fi
+            done
+            awk '$1 ~ /^\/dev\/sd[a-z]+[0-9]*$/ && $2 ~ /^\/tmp\/usb\/sd[a-z]+\/sd[a-z]+[0-9]*$/ {print $1, $2}' /proc/mounts |
+                while read -r usb_device usb_path; do expose_mount "$usb_device" "$usb_path"; done
+        fi
+    else
+        for record in "$state"/*.mount; do [ ! -f "$record" ] || release_mount "$record"; done
+    fi
+    sleep 3
+done

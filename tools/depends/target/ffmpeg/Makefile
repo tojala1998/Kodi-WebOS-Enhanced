@@ -11,6 +11,11 @@ ifeq ($(DEBUG_BUILD),yes)
   BUILD_TYPE = Debug
 endif
 
+ifeq ($(TARGET_PLATFORM),webos)
+  # The webOS SDK's assert.h does not expose static_assert in C17 mode.
+  FFMPEG_CONFIGURE_OPTIONS += --extra-cflags=-Dstatic_assert=_Static_assert
+endif
+
 CMAKE_ARGS=-DCMAKE_BUILD_TYPE=$(BUILD_TYPE) \
            -DCMAKE_MODULE_PATH="$(CMAKE_SOURCE_DIR)/cmake/modules;$(CMAKE_SOURCE_DIR)/cmake/modules/buildtools" \
            -DPKG_CONFIG_PATH=$(PREFIX)/lib/pkgconfig \

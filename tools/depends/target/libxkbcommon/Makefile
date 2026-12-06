@@ -23,6 +23,11 @@ ifeq ($(CROSS_COMPILING), yes)
 CONFIGURE += --cross-file $(PREFIX)/share/cross-file.meson
 endif
 
+ifeq ($(TARGET_PLATFORM),webos)
+# The webOS 6 SDK's assert.h does not define the C11 spelling.
+CONFIGURE += "-Dc_args=$(CFLAGS) -Dstatic_assert=_Static_assert"
+endif
+
 LIBDYLIB=$(PLATFORM)/build/libxkbcommon.a
 
 all: .installed-$(PLATFORM)

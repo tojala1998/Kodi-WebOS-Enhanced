@@ -4,6 +4,17 @@ find_program(ARES_PACKAGE ares-package PATHS ${TOOLCHAIN}/../CLI ENV WEBOS_CLI_P
                                        REQUIRED)
 
 set(APP_PACKAGE_DIR ${CMAKE_BINARY_DIR}/tools/webOS/packaging)
+set(WEBOS_APP_TITLE "${APP_NAME}")
+set(WEBOS_PACKAGE_VERSION "${APP_VERSION_CODE}")
+if(APP_PACKAGE STREQUAL "org.xbmc.kodi.enhanced")
+  set(WEBOS_APP_TITLE "Kodi WebOS Enhanced")
+  if(DEFINED WEBOS_ENHANCED_PACKAGE_VERSION)
+    if(NOT WEBOS_ENHANCED_PACKAGE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+      message(FATAL_ERROR "WEBOS_ENHANCED_PACKAGE_VERSION must be a three-part version")
+    endif()
+    set(WEBOS_PACKAGE_VERSION "${WEBOS_ENHANCED_PACKAGE_VERSION}")
+  endif()
+endif()
 
 # Configure files into packaging environment.
 configure_file(${CMAKE_SOURCE_DIR}/tools/webOS/packaging/appinfo.json.in ${APP_PACKAGE_DIR}/appinfo.json @ONLY)
