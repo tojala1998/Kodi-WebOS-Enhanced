@@ -22,7 +22,8 @@ The test TV is an **LG OLED55C1PUB** running **webOS TV 6.5.3**, SDK **6.5.3**, 
 | NTFS USB drive with Kodi USB Companion prototype | webOS mounted the drive. The Homebrew prototype exposed it read-only to Kodi automatically. |
 | Library scan after USB attachment | The prototype queued a scan after mount and indexed six movies and eight TV episodes across both configured sources. The Home screen refresh was verified separately. |
 | Sustained high-bitrate USB playback | A 67.5-second 4K *Dune (2021)* clip averaged 99.2 Mb/s. Playback was smooth on the test TV. |
-| Bundled release build and native USB detection | Pending end-to-end verification. The USB results above describe the companion prototype. |
+| Homebrew installation | Homebrew Channel downloaded the release IPK from GitHub, verified its SHA-256, and installed it. The enhanced app launched and opened the restored library. |
+| Bundled release build and native USB detection | Pending a USB reconnect test with the enhanced app. The USB results above describe the companion prototype. |
 
 ## Build and install
 
