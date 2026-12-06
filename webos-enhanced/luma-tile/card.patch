@@ -1,0 +1,26 @@
+diff --git a/src/view.rs b/src/view.rs
+index 40eaa65..21ac3f8 100644
+--- a/src/view.rs
++++ b/src/view.rs
+@@ -1011,2 +1011,21 @@ fn app_face(
+ ) -> Color {
++    if app.id == "org.xbmc.kodi.enhanced" {
++        out.image(
++            assets.path("surfaces/kodi-enhanced.png"),
++            rect,
++            radius,
++            false,
++        );
++        out.border(rect, radius, 1., c(0xffffff, 0.063));
++        let (cx, cy) = rect.center();
++        let size = rect.h * 0.52;
++        out.image(
++            assets.path("logos/kodi-enhanced.png"),
++            Rect::new(cx - size / 2., cy - size / 2., size, size),
++            0.,
++            true,
++        );
++        return c(0x171c24, 1.);
++    }
++
+     let logo = crate::branding::for_key(&app.brand);

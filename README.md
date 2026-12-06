@@ -58,6 +58,10 @@ If you are migrating from an earlier USB helper, you can preserve an existing so
 
 Download the `skin.estuary.gradient-*.zip` asset from the [latest release](https://github.com/tojala1998/Kodi-WebOS-Enhanced/releases/latest) and open it through **Add-ons → Install from zip file** in Kodi. Then select **Estuary Gradient** under **Settings → Interface → Skin**. The ZIP installs alongside Estuary and carries the skin changes from this project. It requires Kodi's GUI add-on API 5.18.0.
 
+### Install the Kodi tile for Luma
+
+The optional Luma tile uses the gradient across the full 16:9 card with a white Kodi logo. The tile pack reapplies the artwork after supported Luma updates. [Installation and supported versions](webos-enhanced/luma-tile/README.md)
+
 ### Publish a revision
 
 Set `-DWEBOS_ENHANCED_PACKAGE_VERSION=<version>` at build time. Choose a version greater than the latest published version. Prepare the assets from the tested IPK:
