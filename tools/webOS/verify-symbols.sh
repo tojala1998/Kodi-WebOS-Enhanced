@@ -58,4 +58,4 @@ if [ ${has_missing} = 0 ]; then
   echo "All OK."
 fi
 
-return $has_missing
+exit "$has_missing"
