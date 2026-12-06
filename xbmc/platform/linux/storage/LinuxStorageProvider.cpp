@@ -154,7 +154,7 @@ void CLinuxStorageProvider::GetRemovableDrives(std::vector<CMediaSource>& remova
   {
     const auto& path = mount.first;
     if (std::ranges::any_of(removableDrives, [&path](const auto& drive) {
-          return URIUtils::PathEquals(drive.strPath, path);
+          return URIUtils::PathEquals(drive.strPath, path, true);
         }))
       continue;
 
@@ -197,7 +197,7 @@ bool CLinuxStorageProvider::PumpDriveChangeEvents(IStorageEventsCallback *callba
   changed |= mounts != m_usbMounts;
   m_usbMounts = std::move(mounts);
 
-  if (m_refreshHomeAfterUsbScan && !CVideoLibraryQueue::GetInstance().IsScanningLibrary())
+  if (m_refreshHomeAfterUsbScan && !CVideoLibraryQueue::GetInstance().IsRunning())
   {
     auto& windows = CServiceBroker::GetGUI()->GetWindowManager();
     if (windows.HasModalDialog(true))
