@@ -33,6 +33,8 @@
 namespace
 {
 constexpr const char* LUNA_REGISTER_APP = "luna://com.webos.service.applicationmanager/registerApp";
+constexpr const char* LUNA_FOREGROUND_APP =
+    "luna://com.webos.applicationManager/getForegroundAppInfo";
 
 constexpr unsigned int WIDTH_1080P = 1920;
 constexpr unsigned int HEIGHT_1080P = 1080;
@@ -71,11 +73,22 @@ bool CWinSystemWaylandWebOS::InitWindowSystem()
     m_requestContext = nullptr;
   }
 
+  m_foregroundContext->pub = true;
+  m_foregroundContext->multiple = true;
+  m_foregroundContext->callback = &OnForegroundAppChanged;
+  m_foregroundContext->userdata = this;
+  if (HLunaServiceCall(LUNA_FOREGROUND_APP, R"({"subscribe":true})", m_foregroundContext.get()))
+  {
+    CLog::LogF(LOGWARNING, "Could not subscribe to foreground app changes");
+    m_foregroundContext.reset();
+  }
+
   return true;
 }
 
 bool CWinSystemWaylandWebOS::DestroyWindowSystem()
 {
+  m_foregroundContext.reset();
   m_exportedSurface = wayland::webos_exported_t{};
   m_webosForeign = wayland::webos_foreign_t{};
 
@@ -169,6 +182,31 @@ bool CWinSystemWaylandWebOS::OnAppLifecycleEventWrapper(LSHandle* sh, LSMessage*
 {
   HContext* context = static_cast<HContext*>(ctx);
   return static_cast<CWinSystemWaylandWebOS*>(context->userdata)->OnAppLifecycleEvent(sh, reply);
+}
+
+bool CWinSystemWaylandWebOS::OnForegroundAppChanged(LSHandle*, LSMessage* reply, void* ctx)
+{
+  auto& window = *static_cast<CWinSystemWaylandWebOS*>(static_cast<HContext*>(ctx)->userdata);
+  CVariant event;
+  CJSONVariantParser::Parse(HLunaServiceMessage(reply), event);
+  if (!event["returnValue"].asBoolean())
+  {
+    CLog::LogF(LOGWARNING, "Foreground app subscription failed: {}", event["errorText"].asString());
+    return true;
+  }
+
+  const auto& appId = event["appId"].asString();
+  if (appId.empty())
+    return true;
+
+  const bool foreground = appId == CCompileInfo::GetPackage();
+  if (window.m_wasForeground && !foreground)
+  {
+    CLog::LogF(LOGINFO, "Leaving Kodi for {}, requesting quit", appId);
+    CServiceBroker::GetAppMessenger()->PostMsg(TMSG_QUIT);
+  }
+  window.m_wasForeground = foreground;
+  return true;
 }
 
 void CWinSystemWaylandWebOS::OnConfigure(std::uint32_t serial,

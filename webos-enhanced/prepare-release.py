@@ -10,6 +10,8 @@ import re
 import shutil
 import subprocess
 import tarfile
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
@@ -18,13 +20,18 @@ APP_ID = "org.xbmc.kodi.enhanced"
 TITLE = "Kodi WebOS Enhanced"
 REPOSITORY = "https://github.com/tojala1998/Kodi-WebOS-Enhanced"
 PROJECT = Path(__file__).resolve().parent.parent
+SKIN_ID = "skin.estuary.gradient"
 
 
-def appinfo_from_ipk(ipk):
+def open_ipk_data(ipk):
     members = subprocess.check_output(["ar", "t", ipk], text=True).splitlines()
     data, = [name for name in members if name.startswith("data.tar")]
     archive = subprocess.check_output(["ar", "p", ipk, data])
-    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+    return tarfile.open(fileobj=io.BytesIO(archive))
+
+
+def appinfo_from_ipk(ipk):
+    with open_ipk_data(ipk) as tar:
         appinfo, = [
             entry
             for entry in tar.getmembers()
@@ -35,6 +42,55 @@ def appinfo_from_ipk(ipk):
 
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def write_skin_zip(ipk, output, version):
+    prefix = "/addons/skin.estuary/"
+    with open_ipk_data(ipk) as tar:
+        files = {
+            entry.name.split(prefix, 1)[1]: entry
+            for entry in tar.getmembers()
+            if entry.isfile() and prefix in entry.name
+        }
+        required = {
+            "LICENSE.txt",
+            "addon.xml",
+            "colors/defaults.xml",
+            "extras/backgrounds/gradient-background.jpg",
+            "extras/kodi-gradient-logo.png",
+            "media/Textures.xbt",
+        }
+        if missing := required - files.keys():
+            raise ValueError(f"Packaged Estuary is missing: {', '.join(sorted(missing))}")
+
+        addon = ET.parse(tar.extractfile(files.pop("addon.xml"))).getroot()
+        addon.attrib.update(id=SKIN_ID, name="Estuary Gradient", version=version)
+        metadata = addon.find("./extension[@point='xbmc.addon.metadata']")
+        metadata.find("source").text = REPOSITORY
+        for node in list(metadata):
+            if node.tag in {"summary", "description", "disclaimer", "forum"}:
+                metadata.remove(node)
+        ET.SubElement(metadata, "summary").text = "A teal, periwinkle, and pink Estuary skin"
+        ET.SubElement(metadata, "description").text = (
+            "A gradient variation of Estuary by the Kodi WebOS Enhanced project. "
+            "Based on Estuary by phil65 and the Kodi contributors."
+        )
+        assets = metadata.find("assets")
+        for node in list(assets):
+            if node.tag != "icon":
+                assets.remove(node)
+        ET.indent(addon)
+
+        filename = f"{SKIN_ID}-{version}.zip"
+        with zipfile.ZipFile(output / filename, "w", zipfile.ZIP_DEFLATED) as skin:
+            skin.writestr(f"{SKIN_ID}/addon.xml", ET.tostring(addon, encoding="utf-8"))
+            files.pop("resources/icon.png", None)
+            skin.write(output / "kodi-enhanced-icon.png", f"{SKIN_ID}/resources/icon.png")
+            skin.write(PROJECT / "LICENSES/GPL-2.0-or-later", f"{SKIN_ID}/COPYING")
+            for name, entry in files.items():
+                with tar.extractfile(entry) as source, skin.open(f"{SKIN_ID}/{name}", "w") as dest:
+                    shutil.copyfileobj(source, dest)
+    return filename
 
 
 def main():
@@ -101,7 +157,9 @@ def main():
     with tarfile.open(args.output / f"{companion_name}.tar.gz", "w:gz") as archive:
         archive.add(companion, arcname=companion_name)
         archive.add(PROJECT / "LICENSES/GPL-2.0-or-later", arcname=f"{companion_name}/LICENSE")
-    print(f"Prepared {tag}: {package.name}, {manifest_name}, apps.json, {icon_name}, and {companion_name}.tar.gz")
+    skin_name = write_skin_zip(package, args.output, version)
+    print(f"Prepared {tag}: {package.name}, {manifest_name}, apps.json, {icon_name}, "
+          f"{companion_name}.tar.gz, and {skin_name}")
 
 
 if __name__ == "__main__":

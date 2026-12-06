@@ -1261,7 +1261,15 @@
 			<depth>DepthBackground</depth>
 			<include>FullScreenDimensions</include>
 			<aspectratio>scale</aspectratio>
+			<texture>special://skin/extras/backgrounds/gradient-background.jpg</texture>
+			<visible>String.IsEqual(Skin.CurrentColourTheme,SKINDEFAULT)</visible>
+		</control>
+		<control type="image">
+			<depth>DepthBackground</depth>
+			<include>FullScreenDimensions</include>
+			<aspectratio>scale</aspectratio>
 			<texture colordiffuse="primary_background">special://skin/extras/backgrounds/primary.jpg</texture>
+			<visible>!String.IsEqual(Skin.CurrentColourTheme,SKINDEFAULT)</visible>
 		</control>
 		<control type="image">
 			<depth>DepthBackground</depth>

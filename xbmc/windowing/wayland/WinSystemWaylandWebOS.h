@@ -60,6 +60,7 @@ protected:
 private:
   static bool OnAppLifecycleEventWrapper(LSHandle* sh, LSMessage* reply, void* ctx);
   bool OnAppLifecycleEvent(LSHandle* sh, LSMessage* reply);
+  static bool OnForegroundAppChanged(LSHandle* sh, LSMessage* reply, void* ctx);
 
   std::unique_ptr<CRegistry> m_webosRegistry;
 
@@ -71,6 +72,9 @@ private:
 
   std::unique_ptr<HContext, int (*)(HContext*)> m_requestContext{new HContext(),
                                                                  HUnregisterServiceCallback};
+  std::unique_ptr<HContext, int (*)(HContext*)> m_foregroundContext{new HContext(),
+                                                                    HUnregisterServiceCallback};
+  bool m_wasForeground{false};
 };
 
 } // namespace KODI::WINDOWING::WAYLAND

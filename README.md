@@ -12,6 +12,8 @@ The Kodi source and the USB companion are licensed under [GPL-2.0-or-later](LICE
 
 - **USB detection.** Kodi lists USB mounts exposed in its app jail as removable drives under Files. The companion runs at TV boot and gives the enhanced app read-only access to USB filesystems already mounted by webOS. It keeps mount paths stable across reconnects using the volume UUID when available.
 - **Automatic library scans.** With **Update library on startup** enabled, Kodi queues a scan for configured video sources on a newly mounted drive. The scan uses Kodi’s progress preference. Once the scan finishes, Kodi refreshes Home if it is already open and playback is idle.
+- **Clean exit.** Kodi quits when you go to webOS Home or switch to another app, so opening Kodi again starts a fresh session.
+- **Gradient theme.** The launcher icon, Estuary Home logo, and Estuary's default color scheme use a teal, periwinkle, and pink palette.
 
 ## Hardware and playback tests
 
@@ -23,7 +25,10 @@ The test TV is an **LG OLED55C1PUB** running **webOS TV 6.5.3**, SDK **6.5.3**, 
 | Library scan after USB attachment | The prototype queued a scan after mount and indexed six movies and eight TV episodes across both configured sources. The Home screen refresh was verified separately. |
 | Sustained high-bitrate USB playback | A 67.5-second 4K *Dune (2021)* clip averaged 99.2 Mb/s. Playback was smooth on the test TV. |
 | Homebrew installation | Homebrew Channel downloaded the release IPK from GitHub, verified its SHA-256, and installed it. The enhanced app launched and opened the restored library. |
-| Bundled release build and native USB detection | Pending a USB reconnect test with the enhanced app. The USB results above describe the companion prototype. |
+| Installed build with USB attached | Kodi detected Media and automatically scanned Movies and TV Shows. |
+| USB drive attached during TV reboot | The companion started at boot. Kodi automatically scanned both sources after the drive mounted. |
+| Leaving Kodi and reopening it | Switching to webOS Home or Homebrew Channel made Kodi exit cleanly. The launcher started a new Kodi process. |
+| Estuary Gradient skin | The standalone skin loaded under its own add-on ID on Kodi 22 RC2. The bundled skin and its gradient logo were checked on the same C1. |
 
 ## Build and install
 
@@ -49,6 +54,10 @@ Open **Videos → Files** in the enhanced app and choose the mounted USB drive. 
 
 If you are migrating from an earlier USB helper, you can preserve an existing source path by mapping the drive's filesystem UUID to its existing folder name. Each line of `/var/lib/webosbrew/kodi-usb-companion.aliases` contains a UUID and a folder name separated by whitespace. The companion reads this file when it is owned by root with permissions `0600`.
 
+### Install Estuary Gradient on Kodi 22
+
+Download the `skin.estuary.gradient-*.zip` asset from the [latest release](https://github.com/tojala1998/Kodi-WebOS-Enhanced/releases/latest) and open it through **Add-ons → Install from zip file** in Kodi. Then select **Estuary Gradient** under **Settings → Interface → Skin**. The ZIP installs alongside Estuary and carries the skin changes from this project. It requires Kodi's GUI add-on API 5.18.0.
+
 ### Publish a revision
 
 Set `-DWEBOS_ENHANCED_PACKAGE_VERSION=<version>` at build time. Choose a version greater than the latest published version. Prepare the assets from the tested IPK:
@@ -57,4 +66,4 @@ Set `-DWEBOS_ENHANCED_PACKAGE_VERSION=<version>` at build time. Choose a version
 python3 webos-enhanced/prepare-release.py path/to/the-built.ipk release
 ```
 
-Attach the resulting IPK, manifest, `apps.json`, icon, and companion archive to the matching GitHub release tag `v<version>`. Publish them together and mark that release as latest. The Homebrew catalog always reads the latest release and verifies the IPK against the SHA-256 in its manifest.
+Attach the resulting IPK, manifest, `apps.json`, icon, companion archive, and Estuary Gradient ZIP to the matching GitHub release tag `v<version>`. Publish them together and mark that release as latest. The Homebrew catalog always reads the latest release and verifies the IPK against the SHA-256 in its manifest.
